@@ -29,7 +29,7 @@
     .brand strong{display:block;font:600 18px/1.15 Fraunces,Georgia,serif;letter-spacing:.01em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-top:4px}
     h1,h2,h3,p{margin-top:0}h1{font:600 clamp(26px,3vw,34px)/1.12 Fraunces,Georgia,serif;letter-spacing:-.025em;margin-bottom:8px}h2{font:600 19px/1.2 Fraunces,Georgia,serif;margin-bottom:4px}
     .lede{color:var(--muted);font-size:14px;margin:0 0 20px}.section{padding:20px 0;border-top:1px solid var(--line)}.section:first-of-type{border-top:0;padding-top:0}
-    label.field{display:block;color:#c8cadd;font-size:13px;font-weight:600;margin:0 0 13px}label.field input,label.field textarea{display:block;width:100%;margin-top:6px;padding:12px 13px;border:1px solid rgba(198,185,217,.19);border-radius:11px;background:#090f25;color:var(--text);font-size:15px;outline:none;transition:border-color .2s}label.field input:focus,label.field textarea:focus{border-color:var(--gold)}label.field textarea{min-height:132px;resize:vertical;line-height:1.5}label.field input::placeholder,label.field textarea::placeholder{color:#747b98}
+    label.field{display:block;color:#c8cadd;font-size:13px;font-weight:600;margin:0 0 13px}label.field input,label.field textarea,label.field select{display:block;width:100%;margin-top:6px;padding:12px 13px;border:1px solid rgba(198,185,217,.19);border-radius:11px;background:#090f25;color:var(--text);font-size:15px;outline:none;transition:border-color .2s}label.field input:focus,label.field textarea:focus{border-color:var(--gold)}label.field textarea{min-height:132px;resize:vertical;line-height:1.5}label.field input::placeholder,label.field textarea::placeholder{color:#747b98}
     .field-meta{display:flex;justify-content:space-between;gap:10px;color:#818aa8;font-size:11px;margin-top:4px}.form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.form-actions .btn.gold{flex:1}.error{color:var(--red);font-size:13px;margin:10px 0 0}.warning{padding:11px 13px;border:1px solid rgba(255,190,105,.25);border-radius:11px;background:rgba(178,127,45,.08);color:#e8cf9d;font-size:12px;margin:12px 0}
     .saved-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}.saved-head h2 span{font:500 12px Figtree,sans-serif;color:var(--muted);margin-left:5px}.saved-list{list-style:none;margin:0;padding:0;display:grid;gap:11px}
     .saved-card{padding:14px;border:1px solid rgba(198,185,217,.16);border-radius:14px;background:rgba(255,255,255,.025)}.saved-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.saved-top strong{display:block;font-size:14px}.saved-top small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.saved-message{font-size:12px;color:#c2c7d8;line-height:1.45;margin:10px 0 12px}.saved-actions{display:flex;gap:7px;flex-wrap:wrap}.share-fallback{display:block;width:100%;margin-top:10px;padding:9px 10px;border:1px solid var(--gold);border-radius:8px;background:#090f25;font-size:12px;color:#fff}
@@ -66,7 +66,7 @@
         <p class="lede">Make a separate gold-and-midnight greeting for each person. Every card gets its own private link.</p>
         <form id="card-form" novalidate>
           <label class="field">Recipient’s name<input id="f-to" maxlength="60" autocomplete="off" placeholder="e.g. Alex" required></label>
-          <label class="field">Personal message<textarea id="f-msg" maxlength="500" required></textarea><span class="field-meta"><span>Make it personal.</span><span id="message-count">0 / 500</span></span></label>
+          <label class="field">Message<select id="f-msg"></select></label>
           <input id="f-from" type="hidden" value="Senthuran">
           <p class="error" id="form-error" hidden></p>
           <div class="form-actions"><button type="submit" class="btn gold" id="save">Save New Year Card</button><button type="button" class="btn" id="cancel-edit">Clear</button></div>
@@ -101,6 +101,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const $ = id => document.getElementById(id);
 const TEMPLATES = [{ id: 'newyear', label: 'Happy New Year 2027', blurb: 'A midnight sky with gold foil fireworks', ready: true }];
 const DEFAULT_MESSAGE = 'Wishing you a wonderful New Year filled with happiness, success and unforgettable memories. May 2027 bring you many new opportunities!';
+// The two messages you can pick. DEFAULT_MESSAGE above stays so that links already sent don't change.
+const PRESETS = [
+  'Wishing you a wonderful New Year filled with happiness, success, good health and unforgettable memories. May 2027 bring you endless opportunities, new achievements and countless reasons to smile!',
+  'Happy New Year, buddy! 🎉 Wishing you an amazing 2027 filled with laughter, exciting adventures, great success and unforgettable moments. May all your dreams come true, buddy! 🥳'
+];
+['Message 1: Warm wishes', 'Message 2: Buddy 🎉'].forEach((label, i) => document.getElementById('f-msg').add(new Option(label, PRESETS[i])));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SMALL = Math.min(screen.width, screen.height) < 700;
 
@@ -1183,7 +1189,8 @@ function newUniqueId() {
 }
 // Short link: only the name and message. The sender is fixed, and an empty message means the default one.
 async function makeLink(card) {
-  const text = card.to + '\n' + (card.msg === DEFAULT_MESSAGE ? '' : card.msg);
+  const i = PRESETS.indexOf(card.msg);
+  const text = i >= 0 ? card.to + '\t' + (i + 1) : card.to + '\n' + (card.msg === DEFAULT_MESSAGE ? '' : card.msg);
   return location.href.split('#')[0] + '#c=' + bytesToB64Url(textEncoder.encode(text));
 }
 function validateCard(card) {
@@ -1196,8 +1203,9 @@ async function decryptLink(hash) {
   const short = new URLSearchParams(hash.replace(/^#/, '')).get('c');
   if (short !== null) {
     const text = textDecoder.decode(b64UrlToBytes(short)), cut = text.indexOf('\n');
-    const card = { to: text.slice(0, cut), msg: text.slice(cut + 1) || DEFAULT_MESSAGE, from: SENDER };
-    if (cut < 0 || !validateCard(card)) throw new Error('This greeting link is damaged or incomplete.');
+    const [name, n] = text.split('\t');
+    const card = cut < 0 ? { to: name, msg: PRESETS[n - 1], from: SENDER } : { to: text.slice(0, cut), msg: text.slice(cut + 1) || DEFAULT_MESSAGE, from: SENDER };
+    if (!validateCard(card)) throw new Error('This greeting link is damaged or incomplete.');
     return { ...card, tpl: 'newyear', at: Date.now() };
   }
   if (!hasSecureCrypto()) throw new Error('This browser cannot decrypt this greeting. Open it in a modern browser over HTTPS.');
@@ -1245,10 +1253,10 @@ function persistCards(next) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); cards = next; setStorageWarning(''); renderCards(); return true; }
   catch { setStorageWarning('Your browser could not store this change. Check available site storage, then try again.'); return false; }
 }
-function newDraft() { return { to: '', msg: DEFAULT_MESSAGE, from: SENDER, tpl: 'newyear' }; }
+function newDraft() { return { to: '', msg: PRESETS[0], from: SENDER, tpl: 'newyear' }; }
 function fillForm(card) {
-  $('f-to').value = card.to || ''; $('f-msg').value = card.msg || ''; $('f-from').value = card.from || '';
-  $('message-count').textContent = $('f-msg').value.length + ' / 500';
+  $('f-to').value = card.to || ''; $('f-msg').value = PRESETS.includes(card.msg) ? card.msg : PRESETS[0]; $('f-from').value = card.from || '';
+  
 }
 function readForm() {
   return { to: $('f-to').value.trim(), msg: $('f-msg').value.trim(), from: SENDER, tpl: 'newyear' };
@@ -1314,7 +1322,7 @@ function resetForm() {
 }
 let previewTimer = 0;
 function updatePreview() {
-  draft = readForm(); $('message-count').textContent = $('f-msg').value.length + ' / 500'; clearTimeout(previewTimer);
+  draft = readForm();  clearTimeout(previewTimer);
   previewTimer = setTimeout(() => { previewCard = null; showCard(draft); }, 140);
 }
 async function saveForm(event) {
